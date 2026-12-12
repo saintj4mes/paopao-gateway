@@ -178,6 +178,11 @@ fun DashboardScreen(
                     AmberPermissionCard(permissions)
                 }
             }
+            StoreReadinessCard(
+                ready = state.isGatewayEnabled && !state.isApiKeyRejected && !permissions.hasRed && state.availableSims.isNotEmpty(),
+                gatewayEnabled = state.isGatewayEnabled,
+                simCount = state.availableSims.size
+            )
             DeviceIdentityHeader(deviceName = state.deviceName, deviceId = state.deviceId)
             DeviceControlsCard(
                 state = state,
@@ -204,6 +209,65 @@ fun DashboardScreen(
 }
 
 /** Flat surface card shared by the dashboard sections. */
+@Composable
+private fun StoreReadinessCard(
+    ready: Boolean,
+    gatewayEnabled: Boolean,
+    simCount: Int
+) {
+    val colors = MaterialTheme.colorScheme
+    val container = if (ready) colors.secondaryContainer else colors.surfaceVariant
+    val accent = if (ready) colors.secondary else colors.onSurfaceVariant
+    val badgeText = when {
+        ready -> "Ready to send SMS"
+        !gatewayEnabled -> "Gateway paused"
+        simCount == 0 -> "No SIM detected"
+        else -> "Phone needs attention"
+    }
+    val helperText = when {
+        ready -> "Connected to PaoPao Connect · Keep this phone plugged in on Wi-Fi or data."
+        !gatewayEnabled -> "Turn on the gateway toggle below to resume store SMS alerts."
+        simCount == 0 -> "Insert an active Philippine SIM with load or Unli-Text promo."
+        else -> "Check the notices above so order alerts and OTPs send cleanly."
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = container),
+        border = BorderStroke(1.dp, if (ready) accent.copy(alpha = 0.3f) else colors.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .background(accent, CircleShape)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = helperText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun FlatCard(content: @Composable ColumnScope.() -> Unit) {
     Card(

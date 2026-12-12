@@ -39,7 +39,7 @@ object DeviceLink {
     const val NO_CONNECTION = "No internet connection. Check your network and retry."
     const val TOO_MANY = "Too many sign-in requests. Try again later."
     const val DENIED = "The request was cancelled."
-    const val EXPIRED = "The code expired. Tap \"Sign in with textbee\" to try again."
+    const val EXPIRED = "The pairing code expired. Tap \"Pair phone\" to get a new code."
     const val NOT_FOUND = "This sign-in request was not found. Start again."
     const val UNEXPECTED = "Something went wrong. Start again."
     const val FINISH_FAILED = "Could not finish the connection. Check your internet connection."
@@ -338,6 +338,14 @@ object DeviceLink {
         if (text.length <= max) return text
         val end = if (max > 0 && Character.isHighSurrogate(text[max - 1])) max - 1 else max
         return text.substring(0, end)
+    }
+
+    /** Builds the scannable QR URI that PaoPao Connect Dashboard reads in Step 2. */
+    fun pairingQrUri(displayCode: String): String? {
+        val clean = displayCode.trim().uppercase().replace(Regex("[^A-Z0-9]"), "")
+        if (clean.length != 8) return null
+        val formatted = "${clean.substring(0, 4)}-${clean.substring(4)}"
+        return "paopao-gateway://pair?code=$formatted"
     }
 
     /** Only a web address over https is opened. */

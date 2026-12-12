@@ -591,4 +591,12 @@ class DeviceLinkTest {
         assertNull(DeviceLink.isoTimeMs(""))
         assertNull(DeviceLink.isoTimeMs(null))
     }
+
+    @Test
+    fun pairingQrUriFormatsCanonicalCodeOrRejectsInvalidValues() {
+        assertEquals("paopao-gateway://pair?code=K7QX-2M9P", DeviceLink.pairingQrUri("k7qx-2m9p"))
+        assertEquals("paopao-gateway://pair?code=ABCD-1234", DeviceLink.pairingQrUri("ABCD1234"))
+        assertNull(DeviceLink.pairingQrUri("short"))
+        assertNull(DeviceLink.pairingQrUri(""))
+    }
 }
