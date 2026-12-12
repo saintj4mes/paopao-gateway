@@ -10,13 +10,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,39 +58,47 @@ class SplashActivity : ComponentActivity() {
 
 @Composable
 private fun SplashContent() {
-    // From Android 15 the bars sit on the orange background, so their icons must be light
+    val colors = MaterialTheme.colorScheme
+    val darkTheme = isSystemInDarkTheme()
     val view = LocalView.current
     if (Build.VERSION.SDK_INT >= 35 && !view.isInEditMode) {
         SideEffect {
             val controller = WindowCompat.getInsetsController((view.context as Activity).window, view)
-            controller.isAppearanceLightStatusBars = false
-            controller.isAppearanceLightNavigationBars = false
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.primary),
+            .background(colors.background),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_app_logo),
-                contentDescription = null,
-                modifier = Modifier.size(96.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .size(92.dp)
+                    .background(colors.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_app_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = "textbee",
-                style = MaterialTheme.typography.headlineLarge,
-                color = Color.White,
+                text = "PaoPao Gateway",
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onBackground,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "SMS Gateway",
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.8f)
+                text = "Store SMS Bridge for PaoPao Connect",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
             )
         }
     }

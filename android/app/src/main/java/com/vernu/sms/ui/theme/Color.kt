@@ -15,12 +15,12 @@ val Gray400 = Color(0xFF9CA3AF)
 val Gray600 = Color(0xFF4B5563)
 val Gray900 = Color(0xFF111827)
 
-val Green500 = Color(0xFF22C55E)
-val Red500   = Color(0xFFEF4444)
-val Blue500  = Color(0xFF3B82F6)
-val Amber500 = Color(0xFFF59E0B)
+val Green500 = Color(0xFF216347)
+val Red500   = Color(0xFFA12C43)
+val Blue500  = Color(0xFF70405C)
+val Amber500 = Color(0xFFB7791F)
 
-// State colors. Orange stays the brand accent and never means "ok".
+// State colors aligned with PaoPao Connect Plum & Linen.
 object StatusColors {
     val success = Green500
     val warning = Amber500

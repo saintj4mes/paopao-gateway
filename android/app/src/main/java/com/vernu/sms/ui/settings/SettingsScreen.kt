@@ -97,44 +97,11 @@ fun SettingsScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingsSectionHeader("Account")
-
-            if (state.accountLabel.isNotEmpty()) {
-                SettingsRow(
-                    icon = Icons.Default.AccountCircle,
-                    title = "Account",
-                    subtitle = state.accountLabel
-                )
-            }
-
-            SettingsRow(
-                icon = Icons.Default.Fingerprint,
-                title = "Device ID",
-                subtitle = state.deviceId.ifEmpty { "Not set" },
-                subtitleFont = FontFamily.Monospace,
-                trailing = {
-                    IconButton(onClick = { clipboard.setText(AnnotatedString(state.deviceId)) }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(18.dp))
-                    }
-                }
-            )
-
-            SettingsRow(
-                icon = Icons.Default.Key,
-                title = "Reconnect this device",
-                subtitle = if (state.isApiKeyRejected) "Disconnected. Tap to reconnect." else null,
-                subtitleColor = if (state.isApiKeyRejected) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                onClick = { context.startActivity(OnboardingActivity.addApiKeyIntent(context)) },
-                trailing = {
-                    Icon(Icons.Default.ChevronRight, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            )
+            SettingsSectionHeader("Store connection")
 
             SettingsRow(
                 icon = Icons.Default.Edit,
-                title = "Device Name",
+                title = "Phone name",
                 subtitle = state.deviceName,
                 onClick = {
                     editedDeviceName = state.deviceName
@@ -150,21 +117,46 @@ fun SettingsScreen(
                 }
             )
 
+            SettingsRow(
+                icon = Icons.Default.Key,
+                title = "Reconnect this phone",
+                subtitle = if (state.isApiKeyRejected) "Disconnected. Tap to pair again." else "Pair with a new code from Branch Studio",
+                subtitleColor = if (state.isApiKeyRejected) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                onClick = { context.startActivity(OnboardingActivity.addApiKeyIntent(context)) },
+                trailing = {
+                    Icon(Icons.Default.ChevronRight, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            )
+
+            SettingsRow(
+                icon = Icons.Default.Fingerprint,
+                title = "Bridge ID",
+                subtitle = state.deviceId.ifEmpty { "Not paired" },
+                subtitleFont = FontFamily.Monospace,
+                trailing = {
+                    IconButton(onClick = { clipboard.setText(AnnotatedString(state.deviceId)) }) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(18.dp))
+                    }
+                }
+            )
+
             Divider(modifier = Modifier.padding(start = 56.dp))
 
             SettingsRow(
                 icon = Icons.Default.LinkOff,
-                title = "Disconnect Device",
+                title = "Disconnect phone",
                 titleColor = MaterialTheme.colorScheme.error,
                 onClick = { showDisconnectDialog = true }
             )
 
-            SettingsSectionHeader("Gateway")
+            SettingsSectionHeader("SMS bridge")
 
             SettingsSwitchRow(
                 icon = Icons.Default.Power,
-                title = "Gateway Enabled",
-                subtitle = "Allow sending SMS from this phone",
+                title = "SMS bridge active",
+                subtitle = "Send order alerts and sign-in codes from this SIM",
                 checked = state.isGatewayEnabled,
                 onCheckedChange = { viewModel.setGatewayEnabled(it) }
             )
@@ -184,12 +176,10 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSectionHeader("SMS")
-
             SettingsRow(
                 icon = Icons.Default.Timer,
-                title = "Send Delay",
-                subtitle = "${state.smsSendDelaySeconds}s between each SMS",
+                title = "Send spacing",
+                subtitle = "${state.smsSendDelaySeconds}s between outgoing messages",
                 onClick = {
                     editedDelay = state.smsSendDelaySeconds.toString()
                     showDelayDialog = true
@@ -200,11 +190,11 @@ fun SettingsScreen(
                 }
             )
 
-            SettingsSectionHeader("System")
+            SettingsSectionHeader("Phone health & system")
 
             SettingsRow(
                 icon = Icons.Default.HealthAndSafety,
-                title = "Device health",
+                title = "Phone & battery health",
                 subtitle = when (state.healthIssueCount) {
                     0 -> "All checks pass"
                     1 -> "1 item to check"
@@ -220,8 +210,8 @@ fun SettingsScreen(
             if (KeepAlive.AVAILABLE) {
                 SettingsSwitchRow(
                     icon = Icons.Default.NotificationsActive,
-                    title = "Sticky Notification",
-                    subtitle = "Keeps the gateway alive in the background",
+                    title = "Background keep-alive",
+                    subtitle = "Shows a quiet notification so Android keeps the bridge running",
                     checked = state.isStickyNotificationEnabled,
                     onCheckedChange = { viewModel.setStickyNotification(it) }
                 )
@@ -229,47 +219,12 @@ fun SettingsScreen(
 
             SettingsRow(
                 icon = Icons.Default.Info,
-                title = "App Version",
-                subtitle = "${state.appVersionName} (Build ${state.appVersionCode})"
-            )
-
-            SettingsRow(
-                icon = Icons.Default.AutoAwesome,
-                title = "About",
-                subtitle = "PaoPao Gateway",
+                title = "About PaoPao Gateway",
+                subtitle = "Version ${state.appVersionName} (Build ${state.appVersionCode})",
                 onClick = { showAboutDialog = true },
                 trailing = {
                     Icon(Icons.Default.ChevronRight, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            )
-
-            UpdateNotifier.downloadUrl()?.let { url ->
-                SettingsRow(
-                    icon = Icons.Default.SystemUpdate,
-                    title = "Check for Updates",
-                    onClick = { Links.open(context, url) },
-                    trailing = {
-                        Icon(Icons.Default.OpenInBrowser, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                    }
-                )
-            }
-
-            SettingsSectionHeader("Support")
-
-            val supportByEmail = ChannelLinks.SUPPORT.startsWith("mailto:")
-            SettingsRow(
-                icon = if (supportByEmail) Icons.Default.Email else Icons.Default.SupportAgent,
-                title = "Get Support",
-                onClick = {
-                    Links.open(context, ChannelLinks.SUPPORT)
-                },
-                trailing = if (supportByEmail) null else {
-                    {
-                        Icon(Icons.Default.OpenInBrowser, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                    }
                 }
             )
 
@@ -369,27 +324,16 @@ fun SettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "PaoPao Gateway sends SMS from your business SIM. Based on TextBee and licensed under AGPL-3.0.",
+                        "Official PaoPao Connect SMS bridge for store Android phones (v${state.appVersionName}). Open-source derivative of TextBee licensed under AGPL-3.0.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChannelLinks.home?.let { url ->
-                            AppOutlinedButton(
-                                onClick = {
-                                    Links.open(context, url)
-                                }
-                            ) {
-                                Text("Gateway")
-                            }
+                    AppOutlinedButton(
+                        onClick = {
+                            Links.open(context, com.vernu.sms.BuildConfig.GATEWAY_WEB_URL + "/source")
                         }
-                        AppOutlinedButton(
-                            onClick = {
-                                Links.open(context, com.vernu.sms.BuildConfig.GATEWAY_WEB_URL + "/source")
-                            }
-                        ) {
-                            Text("Source code")
-                        }
+                    ) {
+                        Text("Open-source license & code")
                     }
                 }
             },

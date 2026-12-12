@@ -54,7 +54,6 @@ import com.vernu.sms.ui.onboarding.SignInPhase
 import com.vernu.sms.ui.onboarding.SignInState
 import com.vernu.sms.ui.onboarding.SignInViewModel
 import com.vernu.sms.ui.onboarding.TRY_AGAIN
-import com.vernu.sms.ui.theme.Orange600
 import com.vernu.sms.ui.theme.StatusColors
 import kotlinx.coroutines.delay
 
@@ -232,7 +231,7 @@ private fun CodeBox(state: SignInState) {
         }
     }
     val seconds = endsAt?.let { DeviceLink.countdownSeconds(it, nowMs) }?.takeIf { it > 0 }
-    val warning = if (colors.background.luminance() > 0.5f) Orange600 else StatusColors.warning
+    val warning = StatusColors.warning
     val shape = RoundedCornerShape(18.dp)
 
     Surface(
