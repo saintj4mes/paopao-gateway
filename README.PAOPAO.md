@@ -18,6 +18,6 @@ and package ID. Download `/output/paopao-gateway-dev.apk` and `/output/SHA256SUM
 through Dokploy during the one-hour retrieval window. Redeploy to reopen it.
 
 This build uses `ph.paopao.gateway.dev`, the sample Firebase client and an
-isolated debug key. It is for UI testing. Do not distribute it as an update,
+isolated debug key. The Dokploy build points to gateway.invalid for offline UI testing. Do not distribute it as an update,
 use it for store SMS, or supply the PaoPOS signing identity. Production requires
 the original Gateway signing key and the production Firebase Android client.

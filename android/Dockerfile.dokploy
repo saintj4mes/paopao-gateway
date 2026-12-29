@@ -18,7 +18,7 @@ RUN --mount=type=cache,id=gateway-gradle,target=/root/.gradle,sharing=locked \
     --mount=type=cache,id=gateway-dev-android,target=/root/.android,sharing=locked \
     set -eu; \
     sed 's/com\.vernu\.sms\.dev/ph.paopao.gateway.dev/g' app/src/dev/google-services.sample.json > app/src/dev/google-services.json; \
-    bash gradlew --no-daemon --max-workers=3 --console=plain :app:testDevDirectDebugUnitTest :app:assembleDevDirectDebug; \
+    bash gradlew --no-daemon --max-workers=3 --console=plain -PpaopaoGatewayApiBaseUrl=https://gateway.invalid/api/v1/ :app:testDevDirectDebugUnitTest :app:assembleDevDirectDebug; \
     mkdir /output; \
     cp "$(find app/build/outputs/apk -type f -name '*.apk')" /output/paopao-gateway-dev.apk; \
     cd /output; \
