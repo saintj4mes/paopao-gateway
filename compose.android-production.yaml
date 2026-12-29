@@ -1,0 +1,22 @@
+services:
+  gateway-release:
+    build:
+      context: ./android
+      dockerfile: Dockerfile.dokploy
+      target: production
+    restart: "no"
+    cpus: 4
+    mem_limit: 5g
+    environment:
+      GATEWAY_FIREBASE_ANDROID_CONFIG_B64: ${GATEWAY_FIREBASE_ANDROID_CONFIG_B64:?Set the production Firebase client}
+      GATEWAY_CHECK_ONLY: ${GATEWAY_CHECK_ONLY:-true}
+      GATEWAY_ANDROID_KEYSTORE_B64: ${GATEWAY_ANDROID_KEYSTORE_B64:-}
+      PAOPAO_GATEWAY_KEYSTORE_PASSWORD: ${GATEWAY_ANDROID_KEYSTORE_PASSWORD:-}
+      PAOPAO_GATEWAY_KEY_ALIAS: ${GATEWAY_ANDROID_KEY_ALIAS:-}
+      PAOPAO_GATEWAY_KEY_PASSWORD: ${GATEWAY_ANDROID_KEY_PASSWORD:-}
+    volumes:
+      - gateway-release-gradle:/root/.gradle
+    tmpfs:
+      - /run/signing:mode=0700,size=16m
+volumes:
+  gateway-release-gradle:

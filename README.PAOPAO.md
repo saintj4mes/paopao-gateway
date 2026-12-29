@@ -21,3 +21,19 @@ This build uses `ph.paopao.gateway.dev`, the sample Firebase client and an
 isolated debug key. The Dokploy build points to gateway.invalid for offline UI testing. Do not distribute it as an update,
 use it for store SMS, or supply the PaoPOS signing identity. Production requires
 the original Gateway signing key and the production Firebase Android client.
+
+## Gateway Android production
+
+The separate Dokploy Compose service uses `./compose.android-production.yaml`
+with automatic deployment off. Set `GATEWAY_FIREBASE_ANDROID_CONFIG_B64` to
+the base64-encoded Android client JSON for `ph.paopao.gateway`. The default
+check mode compiles the production variant and runs unit tests and release lint.
+
+To sign a reviewed revision, configure the original Gateway keystore and
+credentials in Dokploy's private environment using the variable names in the
+Compose file. Set `GATEWAY_CHECK_ONLY=false` and deploy manually. The signer must
+match the certificate from 1.3.0 before and after signing. Check the container
+logs for Gradle success and the final APK checksum. Compose startup alone
+does not confirm a successful build. Retrieve `/output/paopao-gateway.apk`
+within one hour, verify against `/output/SHA256SUMS`, and test an upgrade
+before changing downloads. The builder does not publish an APK.

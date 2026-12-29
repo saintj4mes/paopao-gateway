@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node:22-bookworm AS android
+FROM node:22-bookworm AS sdk
 ENV ANDROID_HOME=/opt/android-sdk JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ENV PATH="/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/build-tools/36.0.0:${PATH}"
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless unzip zip \
@@ -14,6 +14,11 @@ RUN curl -fsSL --retry 4 https://dl.google.com/android/repository/commandlinetoo
 RUN sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
 WORKDIR /workspace
 COPY . .
+
+FROM sdk AS production
+CMD ["bash", "dokploy-release.sh"]
+
+FROM sdk AS android
 RUN --mount=type=cache,id=gateway-gradle,target=/root/.gradle,sharing=locked \
     --mount=type=cache,id=gateway-dev-android,target=/root/.android,sharing=locked \
     set -eu; \
