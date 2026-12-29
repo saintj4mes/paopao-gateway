@@ -22,8 +22,9 @@ if (!connect || !source) throw new Error('Set valid HTTPS Connect and source URL
 const settings = new URL('/staff/settings?section=gateway', connect)
 const css = readFileSync(new URL('./gateway.css', import.meta.url))
 const mark = readFileSync(new URL('./paopao-connect-mark.webp', import.meta.url))
+const version = apk?.pathname.match(/^\/downloads\/paopao-gateway-(\d+\.\d+\.\d+)\.apk$/)?.[1]
 const download = apk
-  ? `<a class="download" href="${escape(apk.href)}">Download APK</a>`
+  ? `<a class="download" href="${escape(apk.href)}">Download APK${version ? ' v' + version : ''}</a>`
   : '<p>Request the APK from your PaoPao administrator.</p>'
 
 const page = `<!doctype html>
@@ -48,6 +49,7 @@ const page = `<!doctype html>
           <div class="install">
             <h3>Install Android app</h3>
             ${download}
+            ${version === '1.4.0' ? '<p>Using 1.3.0 or earlier? Uninstall Gateway, then install 1.4.0 and pair again. Uninstalling clears local app data.</p>' : ''}
           </div>
         </li>
         <li>
