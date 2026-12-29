@@ -29,11 +29,19 @@ with automatic deployment off. Set `GATEWAY_FIREBASE_ANDROID_CONFIG_B64` to
 the base64-encoded Android client JSON for `ph.paopao.gateway`. The default
 check mode compiles the production variant and runs unit tests and release lint.
 
-To sign a reviewed revision, configure the original Gateway keystore and
-credentials in Dokploy's private environment using the variable names in the
-Compose file. Set `GATEWAY_CHECK_ONLY=false` and deploy manually. The signer must
-match the certificate from 1.3.0 before and after signing. Check the container
-logs for Gradle success and the final APK checksum. Compose startup alone
-does not confirm a successful build. Retrieve `/output/paopao-gateway.apk`
-within one hour, verify against `/output/SHA256SUMS`, and test an upgrade
-before changing downloads. The builder does not publish an APK.
+Version 1.4.0 (29) starts a new signing identity. Uninstall 1.3.0 and pair
+the phone again. Keep an independent secure backup of the Gateway PKCS#12
+store and password. The builder pins the new certificate before and after signing.
+
+Set `GATEWAY_ANDROID_KEYSTORE_B64` to the encrypted store (alias `gateway`),
+set `GATEWAY_CHECK_ONLY=false` and deploy the reviewed revision manually.
+For a new signing volume, retrieve the container's `/run/signing/transport.pub`
+through the authenticated Dokploy file browser. Encrypt the password with
+`openssl pkeyutl -encrypt -pubin -inkey transport.pub -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in gateway.pass | base64 -w0 > transport.b64`.
+Upload only the resulting ciphertext to `/run/signing/transport.b64` within
+20 minutes. The private signing volume retains the verified password. Protect
+access to this volume, the service environment, and changes to the source.
+
+Check container logs for Gradle success and the final checksum. Compose startup
+alone does not confirm success. Retrieve `/output/paopao-gateway.apk` within
+one hour and compare with `/output/SHA256SUMS`. The builder does not publish.
