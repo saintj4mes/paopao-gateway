@@ -1,6 +1,5 @@
 package com.vernu.sms.ui.settings
 
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17,23 +16,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.vernu.sms.helpers.ApiKeyMask
-import com.vernu.sms.helpers.ChannelLinks
 import com.vernu.sms.helpers.Links
 import com.vernu.sms.helpers.PreferredSim
-import com.vernu.sms.helpers.SmsPermissionHelp
-import com.vernu.sms.helpers.UpdateNotifier
 import com.vernu.sms.services.KeepAlive
-import com.vernu.sms.ui.components.rememberReceiveSmsPermission
 import com.vernu.sms.ui.onboarding.OnboardingActivity
 import com.vernu.sms.ui.components.AppOutlinedButton
+import com.vernu.sms.ui.components.GatewayPanel
+import com.vernu.sms.ui.components.GatewaySwitchRow
+import com.vernu.sms.ui.components.PanelDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,18 +67,13 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-
     // The main frame already applies the navigation bar
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Settings", fontWeight = FontWeight.SemiBold)
-                    }
+                    Text("Settings", style = MaterialTheme.typography.titleLarge)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
@@ -96,163 +87,150 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
         ) {
             SettingsSectionHeader("Store connection")
-
-            SettingsRow(
-                icon = Icons.Default.Edit,
-                title = "Phone name",
-                subtitle = state.deviceName,
-                onClick = {
-                    editedDeviceName = state.deviceName
-                    showDeviceNameDialog = true
-                },
-                trailing = {
-                    if (state.isSavingDeviceName) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
+            GatewayPanel {
+                SettingsRow(
+                    title = "Phone name",
+                    subtitle = state.deviceName,
+                    onClick = {
+                        editedDeviceName = state.deviceName
+                        showDeviceNameDialog = true
+                    },
+                    trailing = {
+                        if (state.isSavingDeviceName) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.ChevronRight, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+                PanelDivider()
+                SettingsRow(
+                    title = "Reconnect this phone",
+                    subtitle = if (state.isApiKeyRejected) "Disconnected" else null,
+                    subtitleColor = if (state.isApiKeyRejected) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = { context.startActivity(OnboardingActivity.addApiKeyIntent(context)) },
+                    trailing = {
                         Icon(Icons.Default.ChevronRight, contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
-            )
-
-            SettingsRow(
-                icon = Icons.Default.Key,
-                title = "Reconnect this phone",
-                subtitle = if (state.isApiKeyRejected) "Disconnected. Tap to pair again." else "Pair with a new code from Branch Studio",
-                subtitleColor = if (state.isApiKeyRejected) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                onClick = { context.startActivity(OnboardingActivity.addApiKeyIntent(context)) },
-                trailing = {
-                    Icon(Icons.Default.ChevronRight, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            )
-
-            SettingsRow(
-                icon = Icons.Default.Fingerprint,
-                title = "Bridge ID",
-                subtitle = state.deviceId.ifEmpty { "Not paired" },
-                subtitleFont = FontFamily.Monospace,
-                trailing = {
-                    IconButton(onClick = { clipboard.setText(AnnotatedString(state.deviceId)) }) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(18.dp))
+                )
+                PanelDivider()
+                SettingsRow(
+                    title = "Bridge ID",
+                    subtitle = state.deviceId.ifEmpty { "Not paired" },
+                    subtitleFont = FontFamily.Monospace,
+                    trailing = {
+                        IconButton(onClick = { clipboard.setText(AnnotatedString(state.deviceId)) }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(18.dp))
+                        }
                     }
-                }
-            )
-
-            Divider(modifier = Modifier.padding(start = 56.dp))
-
-            SettingsRow(
-                icon = Icons.Default.LinkOff,
-                title = "Disconnect phone",
-                titleColor = MaterialTheme.colorScheme.error,
-                onClick = { showDisconnectDialog = true }
-            )
-
-            SettingsSectionHeader("SMS bridge")
-
-            SettingsSwitchRow(
-                icon = Icons.Default.Power,
-                title = "SMS bridge active",
-                subtitle = "Send order alerts and sign-in codes from this SIM",
-                checked = state.isGatewayEnabled,
-                onCheckedChange = { viewModel.setGatewayEnabled(it) }
-            )
-
-            // Also shown for a stored choice on a one-SIM phone, so it can be set back to the default
-            if (state.availableSims.size > 1 || state.preferredSimSlot != PreferredSim.NONE) {
-                SimSelectionRow(
-                    sims = state.availableSims,
-                    selectedSlot = state.preferredSimSlot,
-                    onSelect = { viewModel.setPreferredSim(it) }
                 )
-                Text(
-                    text = "Use this SIM for messages from PaoPao Connect.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp)
+                PanelDivider()
+                SettingsRow(
+                    title = "Disconnect phone",
+                    titleColor = MaterialTheme.colorScheme.error,
+                    onClick = { showDisconnectDialog = true }
                 )
             }
 
-            SettingsRow(
-                icon = Icons.Default.Timer,
-                title = "Send spacing",
-                subtitle = "${state.smsSendDelaySeconds}s between outgoing messages",
-                onClick = {
-                    editedDelay = state.smsSendDelaySeconds.toString()
-                    showDelayDialog = true
-                },
-                trailing = {
-                    Icon(Icons.Default.ChevronRight, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsSectionHeader("Messaging")
+            GatewayPanel {
+                GatewaySwitchRow(
+                    title = "SMS gateway",
+                    checked = state.isGatewayEnabled,
+                    onCheckedChange = { viewModel.setGatewayEnabled(it) }
+                )
+
+                // Also shown for a stored choice on a one-SIM phone, so it can be set back to the default
+                if (state.availableSims.size > 1 || state.preferredSimSlot != PreferredSim.NONE) {
+                    PanelDivider()
+                    SimSelectionRow(
+                        sims = state.availableSims,
+                        selectedSlot = state.preferredSimSlot,
+                        onSelect = { viewModel.setPreferredSim(it) }
+                    )
                 }
-            )
-
-            SettingsSectionHeader("Phone health & system")
-
-            SettingsRow(
-                icon = Icons.Default.HealthAndSafety,
-                title = "Phone & battery health",
-                subtitle = when (state.healthIssueCount) {
-                    0 -> "All checks pass"
-                    1 -> "1 item to check"
-                    else -> "${state.healthIssueCount} items to check"
-                },
-                onClick = onNavigateToHealth,
-                trailing = {
-                    Icon(Icons.Default.ChevronRight, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            )
-
-            if (KeepAlive.AVAILABLE) {
-                SettingsSwitchRow(
-                    icon = Icons.Default.NotificationsActive,
-                    title = "Background keep-alive",
-                    subtitle = "Shows a quiet notification so Android keeps the bridge running",
-                    checked = state.isStickyNotificationEnabled,
-                    onCheckedChange = { viewModel.setStickyNotification(it) }
+                PanelDivider()
+                SettingsRow(
+                    title = "Send delay",
+                    subtitle = "${state.smsSendDelaySeconds}s between outgoing messages",
+                    onClick = {
+                        editedDelay = state.smsSendDelaySeconds.toString()
+                        showDelayDialog = true
+                    },
+                    trailing = {
+                        Icon(Icons.Default.ChevronRight, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 )
             }
 
-            SettingsRow(
-                icon = Icons.Default.Info,
-                title = "About PaoPao Gateway",
-                subtitle = "Version ${state.appVersionName} (Build ${state.appVersionCode})",
-                onClick = { showAboutDialog = true },
-                trailing = {
-                    Icon(Icons.Default.ChevronRight, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsSectionHeader("System")
+            GatewayPanel {
+                SettingsRow(
+                    title = "Device health",
+                    subtitle = when (state.healthIssueCount) {
+                        0 -> "All checks pass"
+                        1 -> "1 item to check"
+                        else -> "${state.healthIssueCount} items to check"
+                    },
+                    onClick = onNavigateToHealth,
+                    trailing = {
+                        Icon(Icons.Default.ChevronRight, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                )
+
+                if (KeepAlive.AVAILABLE) {
+                    PanelDivider()
+                    GatewaySwitchRow(
+                        title = "Background keep-alive",
+                        subtitle = "Shows a quiet notification so Android keeps the bridge running",
+                        checked = state.isStickyNotificationEnabled,
+                        onCheckedChange = { viewModel.setStickyNotification(it) }
+                    )
                 }
-            )
+                PanelDivider()
+                SettingsRow(
+                    title = "About PaoPao Gateway",
+                    subtitle = "Version ${state.appVersionName} (Build ${state.appVersionCode})",
+                    onClick = { showAboutDialog = true },
+                    trailing = {
+                        Icon(Icons.Default.ChevronRight, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                )
+            }
 
             SettingsSectionHeader("Legal")
-
-            SettingsRow(
-                icon = Icons.Default.Gavel,
-                title = "Terms of Service",
-                onClick = {
-                    Links.open(context, "https://paopao.ph/terms")
-                },
-                trailing = {
-                    Icon(Icons.Default.OpenInBrowser, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                }
-            )
-
-            SettingsRow(
-                icon = Icons.Default.Policy,
-                title = "Privacy Policy",
-                onClick = {
-                    Links.open(context, "https://paopao.ph/privacy")
-                },
-                trailing = {
-                    Icon(Icons.Default.OpenInBrowser, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                }
-            )
+            GatewayPanel {
+                SettingsRow(
+                    title = "Terms of Service",
+                    onClick = {
+                        Links.open(context, "https://paopao.ph/terms")
+                    },
+                    trailing = {
+                        Icon(Icons.Default.OpenInBrowser, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                )
+                PanelDivider()
+                SettingsRow(
+                    title = "Privacy Policy",
+                    onClick = {
+                        Links.open(context, "https://paopao.ph/privacy")
+                    },
+                    trailing = {
+                        Icon(Icons.Default.OpenInBrowser, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                )
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -261,12 +239,12 @@ fun SettingsScreen(
     if (showDeviceNameDialog) {
         AlertDialog(
             onDismissRequest = { showDeviceNameDialog = false },
-            title = { Text("Edit Device Name") },
+            title = { Text("Edit phone name") },
             text = {
                 OutlinedTextField(
                     value = editedDeviceName,
                     onValueChange = { editedDeviceName = it },
-                    label = { Text("Device Name") },
+                    label = { Text("Phone name") },
                     singleLine = true
                 )
             },
@@ -285,7 +263,7 @@ fun SettingsScreen(
     if (showDelayDialog) {
         AlertDialog(
             onDismissRequest = { showDelayDialog = false },
-            title = { Text("SMS Send Delay") },
+            title = { Text("Send delay") },
             text = {
                 Column {
                     Text(
@@ -386,16 +364,15 @@ fun SettingsScreen(
 @Composable
 private fun SettingsSectionHeader(title: String) {
     Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp)
+        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
     )
 }
 
 @Composable
 private fun SettingsRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String? = null,
     subtitleFont: FontFamily = FontFamily.Default,
@@ -408,18 +385,12 @@ private fun SettingsRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            Text(text = title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = titleColor)
             subtitle?.let {
                 Text(
                     text = it,
@@ -429,50 +400,6 @@ private fun SettingsRow(
             }
         }
         trailing?.invoke()
-    }
-}
-
-@Composable
-private fun SettingsSwitchRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String? = null,
-    subtitleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    onClick: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        // Clickable on the text only, so the Switch keeps its own toggle action
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .then(
-                    if (onClick != null) Modifier.clickable(
-                        onClickLabel = "Fix the SMS permission",
-                        role = Role.Button,
-                        onClick = onClick
-                    ) else Modifier
-                )
-        ) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            subtitle?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall, color = subtitleColor)
-            }
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -493,13 +420,6 @@ private fun SimSelectionRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = Icons.Default.SimCard,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = "Default SIM", style = MaterialTheme.typography.bodyLarge)
             ExposedDropdownMenuBox(

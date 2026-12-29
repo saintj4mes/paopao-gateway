@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light dark;
+  --linen: light-dark(#faf5f4, #1d171c);
+  --surface: light-dark(white, #261e24);
+  --ink: light-dark(#352a35, #f4ecf0);
+  --muted: light-dark(#695965, #d0c1cb);
+  --line: light-dark(#dfd2d9, #473943);
+  --plum: light-dark(#70405c, #e7b8d2);
+  --tint: light-dark(#f5edf2, #5a314a);
+  --contrast: light-dark(white, #3e1c30);
+  background: var(--linen);
+  color: var(--ink);
+  font: 100%/1.45 Geist, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; display: grid; min-height: 100svh; place-items: center; }
+main { width: min(34rem, 100%); padding: 2rem 1rem; min-width: 0; }
+header, .install, footer { display: flex; align-items: center; gap: .75rem; }
+header { margin-bottom: 1.25rem; }
+img { border-radius: .625rem; }
+h1, h2, h3, p, ol { margin: 0; }
+h1 { font-size: 1.375rem; letter-spacing: -.035em; }
+h2 { font-size: 1.125rem; letter-spacing: -.025em; }
+h3 { font-size: .9375rem; font-weight: 620; }
+section {
+  border-radius: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 1.25rem;
+}
+
+ol { padding: 0; counter-reset: step; }
+li {
+  display: grid;
+  grid-template-columns: 1.625rem 1fr;
+  gap: .75rem;
+  padding-block: 1rem;
+  counter-increment: step;
+}
+li + li { border-top: 1px solid var(--line); }
+li::before {
+  content: counter(step);
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--plum);
+  font-size: .8125rem;
+  font-weight: 650;
+  height: 1.625rem;
+  display: grid;
+  place-items: center;
+}
+.install, footer { flex-wrap: wrap; justify-content: space-between; row-gap: .25rem; }
+p { margin-top: .25rem; font-size: .875rem; color: var(--muted); }
+a { color: var(--plum); text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid var(--plum); outline-offset: 3px; }
+.download, .primary {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: .5rem .875rem;
+  font-size: .875rem;
+  font-weight: 620;
+  text-decoration: none;
+  border-radius: .75rem;
+}
+.download { border: 1px solid var(--line); }
+.download:hover { background: var(--tint); }
+.primary { background: var(--plum); color: var(--contrast); }
+.primary:hover { background: color-mix(in srgb, var(--plum) 85%, var(--ink)); }
+footer { margin-top: 1rem; color: var(--muted); font-size: .75rem; }
+
+@media (min-width: 30rem) {
+  li:first-child::before { align-self: center; }
+}

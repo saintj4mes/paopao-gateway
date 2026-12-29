@@ -11,16 +11,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,17 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,6 +39,10 @@ import com.vernu.sms.helpers.ChannelLinks
 import com.vernu.sms.helpers.NoticeAction
 import com.vernu.sms.helpers.NoticeLevel
 import com.vernu.sms.helpers.SmsPermissionHelp
+import com.vernu.sms.ui.components.GatewayFooter
+import com.vernu.sms.ui.components.GatewayPanel
+import com.vernu.sms.ui.components.GatewaySwitchRow
+import com.vernu.sms.ui.components.PanelDivider
 import com.vernu.sms.ui.components.RestrictedSettingsSteps
 import com.vernu.sms.ui.onboarding.OnboardingActivity
 import com.vernu.sms.ui.theme.StatusColors
@@ -98,19 +90,10 @@ fun DashboardScreen(
                             modifier = Modifier.size(28.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = "PaoPao Gateway",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "PaoPao Connect Store Bridge",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = "PaoPao Gateway",
+                            style = MaterialTheme.typography.titleLarge
+                        )
                     }
                 },
                 actions = {
@@ -126,11 +109,11 @@ fun DashboardScreen(
     ) { padding ->
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(padding)
+                .fillMaxSize()
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Spacer(modifier = Modifier.height(4.dp))
             val notices = state.notices
@@ -140,8 +123,8 @@ fun DashboardScreen(
                     if (state.isApiKeyRejected) {
                         DashboardBanner(
                             tone = BannerTone.WARNING,
-                            title = "This device is disconnected",
-                            lines = listOf("PaoPao Gateway can send messages after you reconnect this phone."),
+                            title = "Phone disconnected",
+                            lines = emptyList(),
                             actionLabel = "Reconnect",
                             onAction = { openReconnect() }
                         )
@@ -159,14 +142,10 @@ fun DashboardScreen(
                     AmberPermissionCard(permissions)
                 }
             }
-            StoreReadinessCard(
-                ready = state.isGatewayEnabled && !state.isApiKeyRejected && !permissions.hasRed && state.availableSims.isNotEmpty(),
-                gatewayEnabled = state.isGatewayEnabled,
-                simCount = state.availableSims.size
-            )
             DeviceIdentityHeader(deviceName = state.deviceName)
-            DeviceControlsCard(
+            DeviceControlsPanel(
                 state = state,
+                needsAttention = permissions.hasRed || state.isApiKeyRejected,
                 onToggle = { viewModel.toggleGateway(it) },
                 onNavigateToHealth = onNavigateToHealth
             )
@@ -174,9 +153,8 @@ fun DashboardScreen(
                 // Own gap, so the label sits close to its card
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Detected SIM cards",
+                        text = "SIM cards",
                         style = MaterialTheme.typography.labelLarge,
-                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 4.dp)
@@ -184,254 +162,81 @@ fun DashboardScreen(
                     SimCardsSection(sims = state.availableSims)
                 }
             }
-            Text(
-                text = "Manage Smart Hybrid rules, SMS wording, and live test messages in PaoPao Connect → Branch Studio → Notifications.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-    }
-}
-
-/** Flat surface card shared by the dashboard sections. */
-@Composable
-private fun StoreReadinessCard(
-    ready: Boolean,
-    gatewayEnabled: Boolean,
-    simCount: Int
-) {
-    val colors = MaterialTheme.colorScheme
-    val container = if (ready) colors.secondaryContainer else colors.surfaceVariant
-    val accent = if (ready) colors.secondary else colors.onSurfaceVariant
-    val badgeText = when {
-        ready -> "Ready to send SMS"
-        !gatewayEnabled -> "Gateway paused"
-        simCount == 0 -> "No SIM detected"
-        else -> "Phone needs attention"
-    }
-    val helperText = when {
-        ready -> "Connected to PaoPao Connect · Keep this phone plugged in on Wi-Fi or data."
-        !gatewayEnabled -> "Turn on the gateway toggle below to resume store SMS alerts."
-        simCount == 0 -> "Insert an active Philippine SIM with load or Unli-Text promo."
-        else -> "Check the notices above so order alerts and OTPs send cleanly."
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = container),
-        border = BorderStroke(1.dp, if (ready) accent.copy(alpha = 0.3f) else colors.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(accent, CircleShape)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = badgeText,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = helperText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
+            Box(modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp)) {
+                GatewayFooter()
             }
         }
     }
 }
 
 @Composable
-private fun FlatCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, hairlineColor()),
-        content = content
-    )
-}
-
-/** Hairline color for dividers and outlines, subtle in dark and light. */
-@Composable
-private fun hairlineColor(): Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
-
-@Composable
-private fun InsetDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        thickness = 1.dp,
-        color = hairlineColor()
-    )
+private fun DeviceIdentityHeader(deviceName: String) {
+    val model = "${Build.BRAND.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
+    val name = deviceName.trim()
+    Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+        Text(name.ifEmpty { model }, style = MaterialTheme.typography.headlineMedium)
+        if (name.isNotEmpty() && !name.equals(model, ignoreCase = true)) {
+            Text(
+                text = model,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
-private fun DeviceControlsCard(
+private fun DeviceControlsPanel(
     state: DashboardState,
+    needsAttention: Boolean,
     onToggle: (Boolean) -> Unit,
     onNavigateToHealth: () -> Unit
 ) {
-    FlatCard {
-        GatewayStatusRow(
-            enabled = state.isGatewayEnabled,
-            busy = state.isTogglingGateway,
-            onToggle = onToggle
+    val colors = MaterialTheme.colorScheme
+    val (label, accent) = when {
+        !state.isGatewayEnabled -> "Paused" to colors.onSurfaceVariant
+        state.availableSims.isEmpty() -> "No SIM detected" to colors.error
+        needsAttention -> "Needs attention" to colors.error
+        else -> "Ready to send" to colors.secondary
+    }
+    GatewayPanel {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(modifier = Modifier.size(3.dp, 24.dp).background(accent, RoundedCornerShape(2.dp)))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = accent
+            )
+        }
+        PanelDivider()
+        GatewaySwitchRow(
+            title = "SMS gateway",
+            checked = state.isGatewayEnabled,
+            enabled = !state.isTogglingGateway,
+            onCheckedChange = onToggle
         )
-        InsetDivider()
+        PanelDivider()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onNavigateToHealth)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.HealthAndSafety,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+            Text(
+                text = "Device health",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Phone & battery health",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Check SMS permission, SIM signal, and background keep-alive",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.onSurfaceVariant)
         }
-    }
-}
-
-/** Outlined phone glyph with no padding, so its drawn size is its laid-out size. */
-private val TallPhoneOutline: ImageVector = ImageVector.Builder(
-    name = "TallPhoneOutline",
-    defaultWidth = 14.dp,
-    defaultHeight = 22.dp,
-    viewportWidth = 14f,
-    viewportHeight = 22f
-).addPath(
-    pathData = addPathNodes(
-        "M11 0H3C1.34 0 0 1.34 0 3v16c0 1.66 1.34 3 3 3h8c1.66 0 3-1.34 3-3V3c0-1.66-1.34-3-3-3z" +
-        "m1.5 19c0 .83-.67 1.5-1.5 1.5H3c-.83 0-1.5-.67-1.5-1.5V3c0-.83.67-1.5 1.5-1.5h8" +
-        "c.83 0 1.5.67 1.5 1.5v16zM5.5 18h3v1h-3z"
-    ),
-    fill = SolidColor(Color.Black)
-).build()
-
-/** Clean store phone identity header without raw backend ID clutter. */
-@Composable
-private fun DeviceIdentityHeader(deviceName: String) {
-    val hardwareModel = "${Build.BRAND.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
-    val customName = deviceName.trim()
-    val displayName = customName.ifEmpty { hardwareModel }
-    val showModel = customName.isNotEmpty() &&
-                    customName.lowercase() != hardwareModel.lowercase()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = TallPhoneOutline,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp, 36.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = displayName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = if (showModel) "$hardwareModel · Paired store phone" else "Paired store phone",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-/**
- * The gateway state and the switch that changes it. A divider separates it from
- * the row below, and the copy avoids the word receive so the two never mix.
- */
-@Composable
-private fun GatewayStatusRow(
-    enabled: Boolean,
-    busy: Boolean,
-    onToggle: (Boolean) -> Unit
-) {
-    val statusColor = if (enabled) StatusColors.success
-                      else MaterialTheme.colorScheme.onSurfaceVariant
-    val statusText = if (enabled) "SMS bridge active" else "SMS bridge paused"
-    val statusDetail = if (enabled) "Sending order alerts and sign-in codes from this SIM."
-                       else "Paused — PaoPao Connect will fall back to Email."
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(statusColor, CircleShape)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = statusColor
-            )
-            Text(
-                text = statusDetail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Switch(
-            checked = enabled,
-            onCheckedChange = onToggle,
-            enabled = !busy,
-            modifier = Modifier.semantics { contentDescription = "Gateway" }
-        )
     }
 }
 
@@ -457,14 +262,12 @@ internal fun DashboardBanner(
         BannerTone.WARNING -> StatusColors.warning
         BannerTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val container = if (tone == BannerTone.ERROR) MaterialTheme.colorScheme.errorContainer
-                    else accent.copy(alpha = 0.12f).compositeOver(surface)
-    val content = if (tone == BannerTone.ERROR) MaterialTheme.colorScheme.onErrorContainer
-                  else MaterialTheme.colorScheme.onSurface
+    val content = MaterialTheme.colorScheme.onSurface
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -518,7 +321,7 @@ internal fun DashboardBanner(
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
                     onClick = onAction,
-                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onError)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(actionLabel)
                 }
@@ -588,12 +391,11 @@ private fun NoticeBanner(notice: AppNotice, onClose: () -> Unit, onOpenDeviceHea
     )
 }
 
-
 @Composable
 private fun SimCardsSection(sims: List<SimInfoDTO>) {
-    FlatCard {
+    GatewayPanel {
         sims.forEachIndexed { index, sim ->
-            if (index > 0) InsetDivider()
+            if (index > 0) PanelDivider()
             val slotNumber = (sim.simSlotIndex ?: index) + 1
             val carrier = sim.carrierName?.takeIf { it.isNotBlank() }
                 ?: sim.displayName?.takeIf { it.isNotBlank() }
@@ -601,34 +403,19 @@ private fun SimCardsSection(sims: List<SimInfoDTO>) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.SimCard,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = carrier,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "SIM slot $slotNumber",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
                 Text(
-                    text = "Ready",
+                    text = carrier,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "SIM $slotNumber",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = StatusColors.success
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

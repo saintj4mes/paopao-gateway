@@ -1,23 +1,17 @@
 package com.vernu.sms.ui.messages
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,7 +29,8 @@ import com.vernu.sms.dtos.SmsMessage
 import com.vernu.sms.helpers.DeviceLog
 import com.vernu.sms.helpers.LogEntry
 import com.vernu.sms.helpers.SharedPreferenceHelper
-import com.vernu.sms.ui.theme.StatusColors
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -68,15 +63,7 @@ fun MessagesScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("SMS Log", fontWeight = FontWeight.SemiBold)
-                    }
+                    Text("SMS Log", style = MaterialTheme.typography.titleLarge)
                 },
                 actions = {
                     IconButton(onClick = { viewModel.refresh() }) {
@@ -153,31 +140,10 @@ fun MessagesScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(horizontal = 32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Forum,
-                                contentDescription = null,
-                                modifier = Modifier.size(44.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "No SMS activity yet",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Order alerts, sign-in codes, and test messages from PaoPao Connect will appear here.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
+                        Text(
+                            text = "No SMS yet",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 else -> {
@@ -302,103 +268,77 @@ private suspend fun shareDiagnostics(context: android.content.Context) {
 
 @Composable
 private fun MessageItem(message: SmsMessage, onClick: () -> Unit) {
-    val accentColor = if (message.isReceived) Color(0xFF4CAF50)
-                      else MaterialTheme.colorScheme.primary
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        color = colors.surface
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(accentColor)
-            )
-            Column(
-                modifier = Modifier
-                    .padding(12.dp)
-                    .fillMaxWidth()
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (message.isReceived) Icons.Default.ArrowDownward
-                                          else Icons.Default.ArrowUpward,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = accentColor
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = message.counterparty,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Text(
-                        text = formatRelativeTime(message.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = message.message ?: "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Icon(
+                    imageVector = if (message.isReceived) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                    contentDescription = if (message.isReceived) "Incoming" else "Outgoing",
+                    modifier = Modifier.size(16.dp),
+                    tint = if (message.isReceived) colors.secondary else colors.primary
                 )
-                if (!message.isReceived && message.status != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    StatusBadge(status = message.status)
-                }
+                Text(
+                    text = message.counterparty,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = formatRelativeTime(message.createdAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            Text(
+                text = message.message.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!message.isReceived && message.status != null) {
+                DeliveryStatus(message.status)
             }
         }
     }
 }
 
 @Composable
-private fun StatusBadge(status: String) {
+private fun DeliveryStatus(status: String) {
+    val colors = MaterialTheme.colorScheme
     val (color, label) = when (status.lowercase()) {
-        "delivered" -> StatusColors.success to "Delivered"
-        "sent" -> StatusColors.info to "Sent"
-        "failed" -> StatusColors.error to "Failed"
-        "dispatched" -> StatusColors.info to "Handed to phone"
-        "unknown" -> StatusColors.warning to "No report yet"
-        else -> MaterialTheme.colorScheme.onSurfaceVariant to "Pending"
+        "delivered" -> colors.secondary to "Delivered"
+        "sent" -> colors.primary to "Sent"
+        "failed" -> colors.error to "Failed"
+        "dispatched" -> colors.primary to "Handed to phone"
+        "unknown" -> colors.onSurfaceVariant to "No report yet"
+        else -> colors.onSurfaceVariant to "Pending"
     }
-    Surface(
-        color = color.copy(alpha = 0.15f),
-        shape = MaterialTheme.shapes.extraSmall
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        fontWeight = FontWeight.SemiBold
+    )
 }
 
 @Composable
 private fun MessageDetailDialog(message: SmsMessage, events: List<LogEntry>, onDismiss: () -> Unit) {
     val steps = remember(message, events) { ActivityTimeline.build(message, events) }
-    val accentColor = if (message.isReceived) Color(0xFF4CAF50)
+    val accentColor = if (message.isReceived) MaterialTheme.colorScheme.secondary
                       else MaterialTheme.colorScheme.primary
 
     AlertDialog(
@@ -428,7 +368,7 @@ private fun MessageDetailDialog(message: SmsMessage, events: List<LogEntry>, onD
                     color = accentColor
                 )
                 if (!message.isReceived && message.status != null) {
-                    StatusBadge(status = message.status)
+                    DeliveryStatus(status = message.status)
                 }
                 Divider()
                 Text(
